@@ -2,7 +2,7 @@ import type { Sql } from './db';
 import type { LiveKitAdmin } from './livekit-admin';
 import { livekitRoomName } from './livekit';
 import type { Room } from './rooms/service';
-import type { RoomState } from '@/lib/room-state';
+import { parseRoomState, type RoomState } from '@/lib/room-state';
 import { parseStudio } from '@/lib/studio';
 
 type RoomRef = Pick<Room, 'id' | 'tenantId' | 'slug' | 'studio'>;
@@ -31,15 +31,32 @@ export async function roomStateOf(sql: Sql, room: RoomRef): Promise<RoomState> {
   };
 }
 
+/** Serialize read/modify/write across platform replicas so unrelated updates preserve the pin. */
+export async function changeLiveState(
+  sql: Sql,
+  lk: LiveKitAdmin,
+  name: string,
+  change: (current: RoomState) => RoomState,
+): Promise<boolean> {
+  return sql.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(hashtextextended(${name}, 0))`;
+    const raw = await lk.getRoomMetadata?.(name);
+    if (raw === null || !lk.updateRoomMetadata) return false;
+    await lk.updateRoomMetadata(name, JSON.stringify(change(parseRoomState(raw))));
+    return true;
+  });
+}
+
 /**
  * Pushes it to the running room (nothing to do when nobody is in it: the next join carries it).
  * Never fails the caller: the change itself is already saved.
  */
 export async function publishRoomState(sql: Sql, lk: LiveKitAdmin, room: RoomRef): Promise<RoomState> {
   const state = await roomStateOf(sql, room);
-  await lk
-    .updateRoomMetadata?.(livekitRoomName(room.tenantId, room.slug), JSON.stringify(state))
-    .catch(() => undefined);
+  await changeLiveState(sql, lk, livekitRoomName(room.tenantId, room.slug), (current) => ({
+    ...current,
+    ...state,
+  })).catch(() => undefined);
   return state;
 }
 

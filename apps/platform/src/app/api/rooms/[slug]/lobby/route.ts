@@ -44,6 +44,7 @@ export async function POST(
       approve,
       clientIp(req),
       who.userId ? undefined : { by: who.name, identity: who.identity ?? '' },
+      lk(),
     );
     return json({ ok: true });
   });

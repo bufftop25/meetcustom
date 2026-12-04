@@ -1,4 +1,5 @@
 import { type StudioState, parseStudio } from './studio';
+import { readStagePin, type StagePin } from './stage-pin';
 
 /**
  * What the platform tells every browser in the room through the LiveKit room metadata. LiveKit's
@@ -12,6 +13,7 @@ export interface RoomLive {
 }
 
 export interface RoomState {
+  stagePin?: StagePin;
   /** Null in a meeting; the stage in a studio. */
   studio: StudioState | null;
   recording: boolean;
@@ -33,7 +35,9 @@ export function parseRoomState(raw: unknown): RoomState {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return EMPTY_ROOM_STATE;
   const d = data as Record<string, unknown>;
   const live = d.live && typeof d.live === 'object' ? (d.live as Record<string, unknown>) : null;
+  const stagePin = readStagePin(d);
   return {
+    ...(stagePin && { stagePin }),
     studio: d.studio && typeof d.studio === 'object' ? parseStudio(d.studio) : null,
     recording: d.recording === true,
     live:

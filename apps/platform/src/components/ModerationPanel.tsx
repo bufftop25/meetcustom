@@ -147,60 +147,62 @@ export function ModerationView({
                         .join(' · ')}
                     </small>
                   </span>
-                  <span className="person-actions">
+                  <div className="person-controls">
                     {p.identity !== localParticipant.identity && (
                       <PersonVolumeControl identity={p.identity} name={p.name} />
                     )}
-                    {p.handRaised && <Icon name="back_hand" size={20} className="person-hand" />}
-                    {p.audioMuted ? (
-                      <span className="icon-btn ghost" title={t('room.status.micOff')}>
-                        <Icon name="mic_off" size={20} />
-                      </span>
-                    ) : (
-                      <button
-                        className="icon-btn"
-                        title={t('room.device.micOff')}
-                        aria-label={t('room.moderation.muteName', { name: p.name })}
-                        onClick={() => act('mute', p.identity)}
-                      >
-                        <Icon name="mic" size={20} />
-                      </button>
-                    )}
-                    {!p.isAgent &&
-                      state.organizer &&
-                      (p.role === 'moderator' ? (
-                        <button
-                          className="icon-btn"
-                          title={t('room.moderation.demote')}
-                          aria-label={t('room.moderation.demoteName', { name: p.name })}
-                          onClick={() => act('demote', p.identity)}
-                        >
-                          <Icon name="remove_moderator" size={20} />
-                        </button>
+                    <div className="person-actions">
+                      {p.handRaised && <Icon name="back_hand" size={20} className="person-hand" />}
+                      {p.audioMuted ? (
+                        <span className="icon-btn ghost" title={t('room.status.micOff')}>
+                          <Icon name="mic_off" size={20} />
+                        </span>
                       ) : (
                         <button
                           className="icon-btn"
-                          title={t('room.moderation.promote')}
-                          aria-label={t('room.moderation.promoteName', { name: p.name })}
-                          onClick={() => act('promote', p.identity)}
+                          title={t('room.device.micOff')}
+                          aria-label={t('room.moderation.muteName', { name: p.name })}
+                          onClick={() => act('mute', p.identity)}
                         >
-                          <Icon name="shield_person" size={20} />
+                          <Icon name="mic" size={20} />
                         </button>
-                      ))}
-                    {(state.organizer || p.role !== 'moderator') && (
-                      <button
-                        className="icon-btn danger"
-                        title={t('room.moderation.remove')}
-                        aria-label={t('room.moderation.removeName', { name: p.name })}
-                        onClick={() =>
-                          window.confirm(t('room.moderation.removeConfirm', { name: p.name })) &&
-                          act('remove', p.identity)
-                        }
-                      >
-                        <Icon name="person_remove" size={20} />
-                      </button>
-                    )}
-                  </span>
+                      )}
+                      {!p.isAgent &&
+                        state.organizer &&
+                        (p.role === 'moderator' ? (
+                          <button
+                            className="icon-btn"
+                            title={t('room.moderation.demote')}
+                            aria-label={t('room.moderation.demoteName', { name: p.name })}
+                            onClick={() => act('demote', p.identity)}
+                          >
+                            <Icon name="remove_moderator" size={20} />
+                          </button>
+                        ) : (
+                          <button
+                            className="icon-btn"
+                            title={t('room.moderation.promote')}
+                            aria-label={t('room.moderation.promoteName', { name: p.name })}
+                            onClick={() => act('promote', p.identity)}
+                          >
+                            <Icon name="shield_person" size={20} />
+                          </button>
+                        ))}
+                      {(state.organizer || p.role !== 'moderator') && (
+                        <button
+                          className="icon-btn danger"
+                          title={t('room.moderation.remove')}
+                          aria-label={t('room.moderation.removeName', { name: p.name })}
+                          onClick={() =>
+                            window.confirm(t('room.moderation.removeConfirm', { name: p.name })) &&
+                            act('remove', p.identity)
+                          }
+                        >
+                          <Icon name="person_remove" size={20} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               ))}
           </section>

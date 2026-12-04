@@ -1,18 +1,17 @@
 <div align="center">
 
-# IMPA Meet
+# Meetcustom
 
 **Videoconferência white-label com assistentes de IA que falam, ouvem e apresentam.**
 Open source, auto-hospedada e pronta para Docker Swarm e Portainer.
 
 [![Licença Apache 2.0](https://img.shields.io/badge/licen%C3%A7a-Apache%202.0-1a73e8)](LICENSE)
-[![Docker Hub](https://img.shields.io/docker/v/impa365/impameet-platform?sort=semver&label=Docker%20Hub&logo=docker&logoColor=white)](https://hub.docker.com/r/impa365/impameet-platform)
-[![Pulls](https://img.shields.io/docker/pulls/impa365/impameet-platform?logo=docker&logoColor=white)](https://hub.docker.com/r/impa365/impameet-platform)
 ![LiveKit](https://img.shields.io/badge/WebRTC-LiveKit-ff6352)
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-34a853)
 
+[Mudanças do Meetcustom](#mudanças-do-meetcustom) ·
 [Recursos](#recursos) ·
 [Instalação](#instalação-em-10-minutos) ·
 [Arquitetura](#arquitetura) ·
@@ -27,13 +26,16 @@ Open source, auto-hospedada e pronta para Docker Swarm e Portainer.
 
 ---
 
-O **IMPA Meet** é uma plataforma completa de reuniões por vídeo que você instala no seu
-próprio servidor e entrega com a sua marca. A diferença está nos **assistentes de IA de voz**:
-eles entram na reunião como participantes, respondem pelo nome, falam no idioma de quem
-perguntou, passam a vez uns para os outros e até compartilham a tela para apresentar páginas.
+O **Meetcustom** é a versão de videoconferência usada pelo Workzap. Ele deriva do
+IMPA Meet, projeto de código aberto criado pela Impa 365. A plataforma reúne chamadas
+de vídeo, compartilhamento de tela e assistentes de voz em uma instalação própria.
 
-Criado e mantido pela **[Impa 365](https://impa365.com)**: automação inteligente com IA para
-empresas.
+## Mudanças do Meetcustom
+
+- **Compartilhamento de tela.** Quem apresenta vê uma prévia do conteúdo compartilhado dentro da reunião.
+- **Fixação.** No menu de três pontos do participante ou da tela compartilhada, cada pessoa pode fixar o que quer ver. O organizador também pode fixar para todos.
+- **Sala de espera.** Quem já recebeu aprovação pode atualizar a página no mesmo navegador e voltar à reunião. Se o moderador remover a pessoa, ela precisa pedir para entrar novamente.
+- **Painel Pessoas.** O nome e o cargo ficam acima do volume e das ações de moderação. Em telas estreitas, os controles passam para outra linha e o botão de remover continua acessível.
 
 ## Recursos
 
@@ -160,7 +162,8 @@ empresas.
 No nó manager do Swarm:
 
 ```bash
-git clone https://github.com/impa365/impameet.git && cd impameet
+git clone https://github.com/bufftop25/meetcustom.git
+cd meetcustom
 bash deploy/scripts/prepare.sh
 ```
 
@@ -170,11 +173,23 @@ risco.
 
 ### 2. Suba a stack
 
+As personalizações do Meetcustom estão no serviço `platform`. Na raiz deste repositório,
+gere a imagem da revisão que deseja instalar:
+
+```bash
+docker build -t meetcustom-platform:$(git rev-parse --short HEAD) apps/platform
+```
+
+Em `deploy/stack.yml`, ajuste o campo `image` do serviço `platform` para
+`meetcustom-platform:<revisão>`, usando a tag gerada acima. Em um Swarm com vários nós,
+publique a imagem em um registro acessível a eles e use a referência completa nesse campo.
+Com Portainer em modo Repository, a alteração precisa estar na revisão que ele vai ler.
+
 **Pelo Portainer:** *Stacks → Add stack → Repository*
 
 | Campo | Valor |
 |---|---|
-| Repository URL | `https://github.com/impa365/impameet` |
+| Repository URL | `https://github.com/bufftop25/meetcustom` |
 | Compose path | `deploy/stack.yml` |
 | Environment variables | `PLATFORM_HOST`, `LIVEKIT_HOST` e `SERVER_PUBLIC_IP` (veja [`deploy/.env.example`](deploy/.env.example)) |
 
@@ -230,11 +245,11 @@ flowchart LR
 | `qdrant` | [`deploy/stack.yml`](deploy/stack.yml) | Qdrant, vetores das bases de conhecimento (RAG) |
 | `livekit`, `egress`, `redis`, `postgres` | [`deploy/stack.yml`](deploy/stack.yml) | Imagens oficiais, versões fixadas |
 
-As imagens prontas ficam no **Docker Hub**:
+As imagens do projeto original ficam no **Docker Hub**:
 [`impa365/impameet-platform`](https://hub.docker.com/r/impa365/impameet-platform),
 [`impa365/impameet-agent`](https://hub.docker.com/r/impa365/impameet-agent) e
-[`impa365/impameet-screen`](https://hub.docker.com/r/impa365/impameet-screen). Cada versão é publicada com o
-número dela (por exemplo `1.0.0`) e como `latest`.
+[`impa365/impameet-screen`](https://hub.docker.com/r/impa365/impameet-screen).
+Para a plataforma do Meetcustom, use a imagem compilada a partir deste repositório.
 
 ## Desenvolvimento
 

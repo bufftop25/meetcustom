@@ -7,6 +7,8 @@ import {
 } from 'livekit-server-sdk';
 
 export interface LiveParticipant {
+  sid?: string;
+  screenTrackSids?: string[];
   identity: string;
   name: string;
   role: string;
@@ -25,6 +27,7 @@ export interface LiveParticipant {
 }
 
 export interface LiveRoom {
+  sid?: string;
   name: string;
   participants: number;
   createdAt: number;
@@ -33,7 +36,7 @@ export interface LiveRoom {
 /** The slice of LiveKit's server API the platform uses (swappable in tests). */
 export interface LiveKitAdmin {
   listParticipants(room: string): Promise<LiveParticipant[]>;
-  listRooms(): Promise<LiveRoom[]>;
+  listRooms(names?: string[]): Promise<LiveRoom[]>;
   /** Mutes one published track (microphone or camera); its owner can turn it on again. */
   muteTrack(room: string, identity: string, trackSid: string): Promise<void>;
   remove(room: string, identity: string): Promise<void>;
@@ -41,6 +44,7 @@ export interface LiveKitAdmin {
   setAttributes(room: string, identity: string, attributes: Record<string, string>): Promise<void>;
   /** A running room's metadata (a studio's stage); nothing to do when the room is not open. */
   updateRoomMetadata?(room: string, metadata: string): Promise<void>;
+  getRoomMetadata?(room: string): Promise<string | null>;
   dispatchAgent(room: string, agentName: string, metadata: string): Promise<void>;
   /** Server-sent message to everyone in a room (reliable data packet on `topic`). */
   sendData(room: string, payload: string, topic: string): Promise<void>;
@@ -61,6 +65,8 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
         const audio = p.tracks.filter((t) => t.type === TrackType.AUDIO);
         const camera = p.tracks.filter((t) => t.type === TrackType.VIDEO && t.source === TrackSource.CAMERA);
         return {
+          sid: p.sid,
+          screenTrackSids: p.tracks.filter((t) => t.source === TrackSource.SCREEN_SHARE).map((t) => t.sid),
           identity: p.identity,
           name: p.name || p.identity,
           role: p.attributes?.role ?? 'participant',
@@ -76,9 +82,10 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
         };
       });
     },
-    async listRooms() {
-      const rooms = await client.listRooms();
+    async listRooms(names) {
+      const rooms = await client.listRooms(names);
       return rooms.map((r) => ({
+        sid: r.sid,
         name: r.name,
         participants: r.numParticipants,
         createdAt: Number(r.creationTime) * 1000,
@@ -95,6 +102,10 @@ export function liveKitAdmin(apiUrl: string, apiKey: string, apiSecret: string):
     },
     async setAttributes(room, identity, attributes) {
       await client.updateParticipant(room, identity, { attributes });
+    },
+    async getRoomMetadata(room) {
+      const [current] = await client.listRooms([room]);
+      return current?.metadata ?? null;
     },
     async updateRoomMetadata(room, metadata) {
       await client.updateRoomMetadata(room, metadata).catch((err: { status?: number }) => {

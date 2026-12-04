@@ -5,6 +5,7 @@ import type { Sql } from '../db';
 import { badRequest, forbidden, notFound } from '../errors';
 import type { LiveKitAdmin, LiveParticipant } from '../livekit-admin';
 import { livekitRoomName } from '../livekit';
+import { revokeAdmission } from '../lobby/service';
 import { type Room, findRoom, managesRoom } from '../rooms/service';
 
 export type ModerationAction = 'mute' | 'mute_all' | 'remove' | 'promote' | 'demote';
@@ -184,6 +185,7 @@ export async function moderate(
         for (const sid of p.audioTrackSids) await lk.muteTrack(lkRoom, p.identity, sid);
         break;
       case 'remove':
+        await revokeAdmission(sql, room, p.identity);
         await lk.remove(lkRoom, p.identity);
         break;
       case 'promote':

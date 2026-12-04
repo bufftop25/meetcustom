@@ -69,14 +69,19 @@ export function MeetTile() {
   if (screen && participant instanceof LocalParticipant) {
     return (
       <div className="tile-presenting">
-        <Icon name="present_to_all" size={40} />
-        <strong>{t('room.tile.presenting')}</strong>
-        <button
-          className="btn tonal small"
-          onClick={() => void participant.setScreenShareEnabled(false).catch(() => undefined)}
-        >
-          {t('room.bar.stopPresenting')}
-        </button>
+        <div className="tile-presenting-preview">
+          {isTrackReference(trackRef) && <VideoTrack trackRef={trackRef} muted playsInline aria-hidden />}
+        </div>
+        <div className="tile-presenting-controls">
+          <span>{t('room.tile.presenting')}</span>
+          <button
+            type="button"
+            className="btn tonal small"
+            onClick={() => void participant.setScreenShareEnabled(false).catch(() => undefined)}
+          >
+            {t('room.bar.stopPresenting')}
+          </button>
+        </div>
       </div>
     );
   }

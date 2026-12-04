@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { ensureAutoCaptions } from '@/server/captions/service';
 import { config } from '@/server/config';
 import { db } from '@/server/db';
@@ -6,8 +5,9 @@ import { notFound, tooManyRequests } from '@/server/errors';
 import { assertSameOrigin, clientIp, handle, json, readJson } from '@/server/http';
 import { limits } from '@/server/limits';
 import { lk } from '@/server/livekit-client';
-import { entryStatus } from '@/server/lobby/service';
-import { currentTenant } from '@/server/request';
+import { lobbyResponse } from '@/server/lobby/browser';
+import { admissionActive, entryStatus, lobbyIdentity } from '@/server/lobby/service';
+import { currentTenant, currentUser } from '@/server/request';
 import { grantJoin } from '@/server/rooms/join';
 import { findRoom } from '@/server/rooms/service';
 import { lobbyStatusInput, roomSlug } from '@/server/validation';
@@ -29,13 +29,14 @@ export async function POST(
 
     const { id, secret } = await readJson(req, lobbyStatusInput);
     const entry = await entryStatus(db(), room, id, secret);
+    const user = await currentUser();
+    if (entry.userId !== (user?.id ?? null) || (!user && !room.allowGuests))
+      return json({ status: 'denied' });
     if (entry.status !== 'approved') return json({ status: entry.status });
 
-    const identity = entry.userId
-      ? `u-${entry.userId}-${randomBytes(3).toString('hex')}`
-      : `g-${randomBytes(6).toString('hex')}`;
+    if (!(await admissionActive(db(), lk(), room, id))) return json({ status: 'denied' });
     const grant = await grantJoin(db(), config(), room, {
-      identity,
+      identity: lobbyIdentity(id, entry.userId),
       displayName: entry.displayName,
       role: entry.userId ? 'participant' : 'guest',
       // Admins and managers moderate and skip the waiting room: whoever waited is a member.
@@ -46,6 +47,6 @@ export async function POST(
         () => undefined,
       );
     }
-    return json({ status: 'approved', ...grant });
+    return lobbyResponse(room, { id, secret }, { status: 'approved', ...grant });
   });
 }

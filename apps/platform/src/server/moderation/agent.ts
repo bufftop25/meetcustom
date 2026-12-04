@@ -4,7 +4,7 @@ import type { Sql } from '../db';
 import { AppError, badRequest, forbidden, notFound, tooManyRequests } from '../errors';
 import type { LiveKitAdmin, LiveParticipant } from '../livekit-admin';
 import { livekitRoomName } from '../livekit';
-import { decide, pendingRequests } from '../lobby/service';
+import { decide, pendingRequests, revokeAdmission } from '../lobby/service';
 import { type RecordingDeps, beginRecording, endRecording } from '../recordings/service';
 import { RateLimiter } from '../security/rate-limit';
 import { type Room, findRoom } from '../rooms/service';
@@ -186,7 +186,7 @@ export async function agentModerate(
     const waiting = await pendingRequests(sql, room);
     const request = waiting.find((r) => r.id === input.target);
     if (!request) throw notFound('Ninguém com esse pedido na sala de espera');
-    await decide(sql, room, actorId, request.id, input.action === 'admit', null, meta);
+    await decide(sql, room, actorId, request.id, input.action === 'admit', null, meta, lk);
     return { done: `${request.displayName} ${input.action === 'admit' ? 'entrou' : 'foi recusado'}` };
   }
 
@@ -197,8 +197,10 @@ export async function agentModerate(
   if (target.identity === requester?.identity) throw badRequest('Ninguém pede para a IA agir sobre si mesmo');
 
   // `input.room` is the agent's own LiveKit room (the main room or one of its breakouts).
-  if (input.action === 'remove') await lk.remove(input.room, target.identity);
-  else if (input.action === 'camera')
+  if (input.action === 'remove') {
+    await revokeAdmission(sql, room, target.identity);
+    await lk.remove(input.room, target.identity);
+  } else if (input.action === 'camera')
     for (const sid of target.videoTrackSids ?? []) await lk.muteTrack(input.room, target.identity, sid);
   else for (const sid of target.audioTrackSids) await lk.muteTrack(input.room, target.identity, sid);
 

@@ -123,7 +123,7 @@ export function PeopleList() {
               {shown(p)}
               {role(p, t) && <small>{role(p, t)}</small>}
             </span>
-            <span className="person-actions">
+            <div className="person-controls">
               {!p.isLocal && <PersonVolumeControl identity={p.identity} name={nameOf(p)} />}
               <span
                 className="icon-btn ghost"
@@ -131,7 +131,7 @@ export function PeopleList() {
               >
                 <Icon name={p.isMicrophoneEnabled ? 'mic' : 'mic_off'} size={20} />
               </span>
-            </span>
+            </div>
           </div>
         ))}
       </section>

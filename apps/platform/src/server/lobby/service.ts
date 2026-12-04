@@ -3,6 +3,8 @@ import { audit } from '../audit';
 import type { SessionUser } from '../auth/session';
 import type { Sql } from '../db';
 import { notFound } from '../errors';
+import { livekitRoomName } from '../livekit';
+import type { LiveKitAdmin } from '../livekit-admin';
 import type { Room } from '../rooms/service';
 import { hashToken, newToken } from '../security/tokens';
 
@@ -13,6 +15,39 @@ export const LOBBY_TOPIC = 'impa.lobby';
 export const LOBBY_TTL_MINUTES = 30;
 
 export type LobbyStatus = 'pending' | 'approved' | 'denied';
+
+export function lobbyIdentity(id: string, userId: string | null): string {
+  return `${userId ? `u-${userId}` : 'g'}-lobby-${id}`;
+}
+
+export function lobbyIdFromIdentity(identity: string): string | undefined {
+  return /-lobby-([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.exec(identity)?.[1];
+}
+
+async function meetingSid(lk: LiveKitAdmin, room: Room): Promise<string | null> {
+  const name = livekitRoomName(room.tenantId, room.slug);
+  const rooms = await lk.listRooms([name]);
+  return rooms.find((r) => r.name === name)?.sid ?? null;
+}
+
+/** Check revocation and the live meeting instance before issuing another token. */
+export async function admissionActive(sql: Sql, lk: LiveKitAdmin, room: Room, id: string): Promise<boolean> {
+  const sid = await meetingSid(lk, room);
+  const [row] = await sql`
+    update lobby_requests set meeting_sid = coalesce(meeting_sid, ${sid})
+    where id = ${id} and room_id = ${room.id} and status = 'approved'
+      and (meeting_sid = ${sid} or (meeting_sid is null and
+        decided_at >= now() - make_interval(mins => ${LOBBY_TTL_MINUTES})))
+    returning id`;
+  return !!row;
+}
+
+export async function revokeAdmission(sql: Sql, room: Room, identity: string): Promise<void> {
+  const id = lobbyIdFromIdentity(identity);
+  if (id)
+    await sql`update lobby_requests set status = 'denied'
+    where room_id = ${room.id} and id = ${id} and status = 'approved'`;
+}
 
 export interface LobbyRequest {
   id: string;
@@ -83,10 +118,12 @@ export async function decide(
   approve: boolean,
   ip: string | null,
   meta?: Record<string, string>,
+  lk?: LiveKitAdmin,
 ): Promise<void> {
+  const sid = approve && lk ? await meetingSid(lk, room) : null;
   const result = await sql`
     update lobby_requests set status = ${approve ? 'approved' : 'denied'},
-           decided_by = ${decidedBy}, decided_at = now()
+           decided_by = ${decidedBy}, decided_at = now(), meeting_sid = ${sid}
     where id = ${id} and room_id = ${room.id} and status = 'pending'`;
   if (result.count === 0) throw notFound('Pedido já respondido ou inexistente');
   await audit(sql, {

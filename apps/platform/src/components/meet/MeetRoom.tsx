@@ -674,7 +674,7 @@ export function MeetRoom(props: {
                 onError={notify}
               />
             ) : (
-              <MeetStage />
+              <MeetStage slug={props.slug} breakout={props.breakout} canManage={canManage} notify={notify} />
             )}
             {boardOpen && (
               <div className="meet-board">

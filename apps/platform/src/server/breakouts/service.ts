@@ -7,6 +7,8 @@ import type { Config } from '../config';
 import type { Sql } from '../db';
 import { badRequest, forbidden, notFound } from '../errors';
 import type { LiveKitAdmin } from '../livekit-admin';
+import { lk } from '../livekit-client';
+import { admissionActive, lobbyIdFromIdentity } from '../lobby/service';
 import { type ParticipantRole, issueJoinToken, livekitRoomName } from '../livekit';
 import { canModerate } from '../moderation/service';
 import { capParticipants, tenantLimits } from '../plans';
@@ -114,6 +116,9 @@ export async function switchRoom(
   if (!claims?.sub || !(current === main || current.startsWith(`${main}~`))) {
     throw forbidden('Entre na reunião antes de trocar de sala');
   }
+  const lobbyId = lobbyIdFromIdentity(claims.sub);
+  if (lobbyId && !(await admissionActive(sql, lk(), room, lobbyId)))
+    throw forbidden('Peça para entrar novamente');
   const who = {
     identity: claims.sub,
     displayName: claims.name || claims.sub,

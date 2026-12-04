@@ -30,4 +30,12 @@ describe('room state', () => {
     expect(parseRoomState({ live: { since: 'now', to: 'a' } }).live).toEqual({ since: 'now', to: [] });
     expect(parseRoomState({ studio: { layout: 'mosaic' } }).studio).toEqual(EMPTY_STUDIO);
   });
+
+  it('keeps a room-wide pin or release and ignores malformed pin metadata', () => {
+    for (const enabled of [true, false]) {
+      const stagePin = { sid: 'TR_screen', enabled, revision: 'change-1' };
+      expect(parseRoomState(JSON.stringify({ stagePin })).stagePin).toEqual(stagePin);
+    }
+    expect(parseRoomState({ stagePin: { sid: 42, enabled: true } })).toEqual(EMPTY_ROOM_STATE);
+  });
 });

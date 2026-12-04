@@ -1586,6 +1586,7 @@ code.record {
 .meet {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) 80px;
   height: 100%;
   overflow: hidden;
@@ -1731,29 +1732,109 @@ code.record {
 .tile-presenting {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 16px;
-  text-align: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   background: var(--call-tile);
   color: var(--call-text);
-  border-radius: 12px;
 }
 
-.meet .lk-focus-toggle-button {
+.tile-presenting-preview {
+  position: relative;
+  background: #000;
+}
+
+.meet .tile-presenting-preview video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: none;
+}
+
+.tile-presenting-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+
+.tile-presenting-controls button {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+@container (max-width: 360px) {
+  .tile-presenting-controls {
+    justify-content: center;
+    padding-inline: 4px;
+  }
+
+  .tile-presenting-controls span {
+    display: none;
+  }
+}
+
+.stage-pin-button {
+  position: absolute;
+  z-index: 3;
   top: 10px;
   left: 10px;
-  right: auto;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   display: grid;
   place-items: center;
+  border: 0;
   border-radius: 50%;
+  color: white;
   background: rgb(32 33 36 / 65%);
+  cursor: pointer;
+}
+
+.stage-pin-button:hover,
+.stage-pin-button[data-active='true'] {
+  color: var(--call-tile);
+  background: var(--call-on);
+}
+
+.stage-pin-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 8px;
+  width: min(260px, calc(100vw - 16px));
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 12px;
+  background: var(--menu-bg, #2d2f31);
+  color: var(--call-text);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 28%);
+}
+
+.stage-pin-menu strong {
+  display: block;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.stage-pin-menu button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.stage-pin-menu button:is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 10%);
 }
 
 .meet-focus.lk-focus-layout {
@@ -2368,13 +2449,14 @@ code.record {
 
 .people-section-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
 .people-section-head .btn.text {
-  margin-right: -12px;
+  margin: 0;
   font-size: 12px;
 }
 
@@ -2407,8 +2489,43 @@ code.record {
   gap: 2px;
 }
 
+.people-section .person-row {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-block: 8px;
+}
+
+.people-section .person-row + .person-row {
+  border-top: 1px solid var(--border);
+}
+
+.people-section .person-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.person-controls,
+.people-section .person-row > .person-actions {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.person-controls > .person-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.people-section .person-row > .person-actions .btn.text {
+  margin: 0;
+}
+
 .person-volume {
   display: flex;
+  flex: 1 1 9rem;
   align-items: center;
   gap: 4px;
   min-width: 0;
@@ -2417,8 +2534,8 @@ code.record {
 .person-volume-slider {
   display: flex;
   align-items: center;
-  width: 88px;
-  max-width: 22vw;
+  flex: 1;
+  min-width: 0;
 }
 
 .person-volume-slider input[type='range'] {
@@ -2684,7 +2801,8 @@ code.record {
   }
 
   .meet .lk-carousel.meet-strip {
-    width: 120px;
+    width: 100%;
+    height: 100px;
   }
 
   .meet-focus.lk-focus-layout {

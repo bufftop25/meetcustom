@@ -15,7 +15,14 @@ import {
 } from '@/server/domains/service';
 import { AppError } from '@/server/errors';
 import type { LiveKitAdmin, LiveParticipant } from '@/server/livekit-admin';
-import { decide, entryStatus, pendingRequests, requestEntry } from '@/server/lobby/service';
+import {
+  admissionActive,
+  decide,
+  entryStatus,
+  lobbyIdentity,
+  pendingRequests,
+  requestEntry,
+} from '@/server/lobby/service';
 import { agentModerate, agentModerationView, identityUserId } from '@/server/moderation/agent';
 import {
   type VerifyToken,
@@ -271,6 +278,24 @@ describe('waiting room', () => {
     const ticket = await requestEntry(db(), room, admin, 'ignored');
     expect((await entryStatus(db(), room, ticket.id, ticket.secret)).displayName).toBe('Admin');
     await decide(db(), room, admin.id, ticket.id, false, null);
+    expect((await entryStatus(db(), room, ticket.id, ticket.secret)).status).toBe('denied');
+  });
+
+  it('reuses admission only for the approved meeting, until the participant is removed', async () => {
+    const lk = new FakeLiveKit();
+    const name = `${room.tenantId}.${room.slug}`;
+    let sid = 'RM_first';
+    lk.listRooms = async () => [{ name, sid, participants: 2, createdAt: 0 }];
+    const ticket = await requestEntry(db(), room, null, 'Visitante');
+    await decide(db(), room, admin.id, ticket.id, true, null, undefined, lk);
+    expect(await admissionActive(db(), lk, room, ticket.id)).toBe(true);
+    sid = 'RM_next';
+    expect(await admissionActive(db(), lk, room, ticket.id)).toBe(false);
+    sid = 'RM_first';
+    const identity = lobbyIdentity(ticket.id, null);
+    lk.rooms.set(name, [lk.participant(identity)]);
+    await moderate(db(), lk, room, admin, 'remove', identity, null);
+    expect(await admissionActive(db(), lk, room, ticket.id)).toBe(false);
     expect((await entryStatus(db(), room, ticket.id, ticket.secret)).status).toBe('denied');
   });
 

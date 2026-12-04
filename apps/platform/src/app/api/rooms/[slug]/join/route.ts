@@ -6,7 +6,8 @@ import { assertSameOrigin, clientIp, handle, json, readJson } from '@/server/htt
 import { limits } from '@/server/limits';
 import { livekitRoomName } from '@/server/livekit';
 import { lk } from '@/server/livekit-client';
-import { LOBBY_TOPIC, requestEntry } from '@/server/lobby/service';
+import { lobbyResponse, rememberedEntry } from '@/server/lobby/browser';
+import { admissionActive, lobbyIdentity, LOBBY_TOPIC, requestEntry } from '@/server/lobby/service';
 import { currentTenant, currentUser } from '@/server/request';
 import { grantJoin } from '@/server/rooms/join';
 import { authorizeJoin, entersDirectly, findRoom } from '@/server/rooms/service';
@@ -31,15 +32,22 @@ export async function POST(
     const input = await readJson(req, joinInput);
     const user = await currentUser();
     const decision = await authorizeJoin(db(), room, user, input.password);
-    const displayName = user?.name ?? input.displayName;
+    let displayName = user?.name ?? input.displayName;
 
     if (!(await entersDirectly(db(), room, user, decision.role))) {
-      const ticket = await requestEntry(db(), room, user, displayName);
-      // Moderators in the call hear the knock at once instead of polling for it.
-      void lk()
-        .sendData(livekitRoomName(room.tenantId, room.slug), JSON.stringify({ type: 'knock' }), LOBBY_TOPIC)
-        .catch(() => undefined);
-      return json({ lobby: ticket }, 202);
+      const saved = await rememberedEntry(room, user?.id ?? null);
+      if (saved?.entry.status === 'pending') return json({ lobby: saved.ticket }, 202);
+      if (saved?.entry.status === 'approved' && (await admissionActive(db(), lk(), room, saved.ticket.id))) {
+        decision.identity = lobbyIdentity(saved.ticket.id, saved.entry.userId);
+        displayName = saved.entry.displayName;
+      } else {
+        const ticket = await requestEntry(db(), room, user, displayName);
+        // Moderators in the call hear the knock at once instead of polling for it.
+        void lk()
+          .sendData(livekitRoomName(room.tenantId, room.slug), JSON.stringify({ type: 'knock' }), LOBBY_TOPIC)
+          .catch(() => undefined);
+        return lobbyResponse(room, ticket, { lobby: ticket }, 202);
+      }
     }
     const grant = await grantJoin(db(), config(), room, { ...decision, displayName });
     // Room policy: start the captions worker so the meeting is saved even if nobody watches live captions.
