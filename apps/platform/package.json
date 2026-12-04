@@ -33,7 +33,7 @@
     "livekit-client": "2.23.0",
     "livekit-server-sdk": "2.19.2",
     "mammoth": "1.13.0",
-    "next": "15.5.29",
+    "next": "16.4.6",
     "nodemailer": "10.3.1",
     "postgres": "4.0.0",
     "qrcode": "1.5.4",
